@@ -1,3 +1,4 @@
+import 'package:calculator_starter/models/calculator_model.dart';
 import 'package:flutter/material.dart';
 
 class CalculatorScreen extends StatefulWidget {
@@ -32,6 +33,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   ];
 
   String _display = '';
+  final CalculatorModel _calculator = CalculatorModel();
+  bool _waitingForSecondNumber = false;
 
   @override
   Widget build(BuildContext context) {
@@ -74,7 +77,11 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                     ElevatedButton(
                       onPressed: () {
                         if (label == 'C') {
-                          setState(() => _display = '');
+                          setState(() {
+                            _display = '';
+                            _calculator.reset();
+                            _waitingForSecondNumber = false;
+                          });
                         } else if (label == '<-') {
                           if (_display.isNotEmpty) {
                             setState(() {
@@ -85,9 +92,9 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                             });
                           }
                         } else if (label == '=') {
-                          // your logic goes here
+                          _performCalculation();
                         } else if ('+-*/%'.contains(label)) {
-                          // your logic goes here
+                          _handleOperator(label);
                         } else {
                           setState(() => _display += label);
                         }
@@ -108,5 +115,45 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         ),
       ),
     );
+  }
+
+  void _handleOperator(String operator) {
+    if (_display.isEmpty) return;
+
+    double firstNum = double.tryParse(_display) ?? 0;
+    _calculator.setFirstNumber(firstNum);
+    _calculator.setOperation(operator);
+
+    setState(() {
+      _display = '';
+      _waitingForSecondNumber = true;
+    });
+  }
+
+  void _performCalculation() {
+    if (_display.isEmpty || !_waitingForSecondNumber) return;
+
+    double secondNum = double.tryParse(_display) ?? 0;
+    _calculator.setSecondNumber(secondNum);
+
+    try {
+      double result = _calculator.calculate();
+      String resultDisplay = result.toString();
+      
+      if (result == result.toInt()) {
+        resultDisplay = result.toInt().toString();
+      }
+
+      setState(() {
+        _display = resultDisplay;
+        _waitingForSecondNumber = false;
+      });
+
+      _calculator.reset();
+    } catch (e) {
+      setState(() {
+        _display = 'Error: ${e.toString()}';
+      });
+    }
   }
 }
